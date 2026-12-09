@@ -613,7 +613,7 @@ export class CloudBridge implements INodeType {
 							request: {
 								method: 'POST',
 								url: '/api/v1/syncs',
-								body: '={{ (() => { const a = $parameter.additionalFields || {}; const b = { name: $parameter.name || ("Sync " + $parameter.sourceConnectionId + " → " + $parameter.targetConnectionId), source_connection_id: $parameter.sourceConnectionId, target_connection_id: $parameter.targetConnectionId, frequency: $parameter.frequency, direction: $parameter.direction }; if (a.scheduleTime) b.schedule_time = a.scheduleTime; if (a.scheduleDay !== undefined && a.scheduleDay !== "") b.schedule_day = Number(a.scheduleDay); if (a.filters) { try { b.filters = typeof a.filters === "string" ? JSON.parse(a.filters) : a.filters; } catch (e) { throw new Error("Filters must be valid JSON"); } } return b; })() }}',
+								body: '={{ (() => { const a = $parameter.additionalFields || {}; const b = { name: a.name || ("Sync " + $parameter.sourceConnectionId + " → " + $parameter.targetConnectionId), source_connection_id: $parameter.sourceConnectionId, target_connection_id: $parameter.targetConnectionId, frequency: $parameter.frequency, direction: a.direction || "one_way" }; if (a.scheduleTime) b.schedule_time = a.scheduleTime; if (a.scheduleDay !== undefined && a.scheduleDay !== "") b.schedule_day = Number(a.scheduleDay); if (a.filters) { try { b.filters = typeof a.filters === "string" ? JSON.parse(a.filters) : a.filters; } catch (e) { throw new Error("Filters must be valid JSON"); } } return b; })() }}',
 							},
 						},
 					},
@@ -687,15 +687,6 @@ export class CloudBridge implements INodeType {
 				},
 			},
 			{
-				displayName: 'Name',
-				name: 'name',
-				type: 'string',
-				default: '',
-				displayOptions: {
-					show: { resource: ['sync'], operation: ['create'] },
-				},
-			},
-			{
 				displayName: 'Source Connection ID',
 				name: 'sourceConnectionId',
 				type: 'number',
@@ -735,19 +726,6 @@ export class CloudBridge implements INodeType {
 				},
 			},
 			{
-				displayName: 'Direction',
-				name: 'direction',
-				type: 'options',
-				options: [
-					{ name: 'One Way', value: 'one_way' },
-					{ name: 'Two Way', value: 'two_way' },
-				],
-				default: 'one_way',
-				displayOptions: {
-					show: { resource: ['sync'], operation: ['create'] },
-				},
-			},
-			{
 				displayName: 'Additional Fields',
 				name: 'additionalFields',
 				type: 'collection',
@@ -758,11 +736,30 @@ export class CloudBridge implements INodeType {
 				},
 				options: [
 					{
-						displayName: 'Schedule Time',
-						name: 'scheduleTime',
+						displayName: 'Direction',
+						name: 'direction',
+						type: 'options',
+						options: [
+							{ name: 'One Way', value: 'one_way' },
+							{ name: 'Two Way', value: 'two_way' },
+						],
+						default: 'one_way',
+					},
+					{
+						displayName: 'Filters (JSON)',
+						name: 'filters',
+						type: 'json',
+						default: '',
+						description:
+							'{"folders": ["Docs"], "exclude_folders": [...], ' +
+							'"file_types": ["jpg"], "min_size": 0, "max_size": 0}',
+					},
+					{
+						displayName: 'Name',
+						name: 'name',
 						type: 'string',
 						default: '',
-						description: 'HH:MM',
+						description: 'Empty = "Sync &lt;source ID&gt; → &lt;target ID&gt;"',
 					},
 					{
 						displayName: 'Schedule Day',
@@ -773,13 +770,11 @@ export class CloudBridge implements INodeType {
 							'Day of week 0-6 for weekly, day of month for monthly',
 					},
 					{
-						displayName: 'Filters (JSON)',
-						name: 'filters',
-						type: 'json',
+						displayName: 'Schedule Time',
+						name: 'scheduleTime',
+						type: 'string',
 						default: '',
-						description:
-							'{"folders": ["Docs"], "exclude_folders": [...], ' +
-							'"file_types": ["jpg"], "min_size": 0, "max_size": 0}',
+						description: 'HH:MM',
 					},
 				],
 			},
