@@ -9,6 +9,50 @@ const CLOUDS_NOTE =
 	'Cloud connection IDs come from the CloudBridge dashboard or ' +
 	'CloudBridge → Cloud → Get Many.';
 
+/* The API returns full collections in one response for these endpoints,
+ * so paging is enforced client-side: postReceive slices the items down
+ * to Limit; Return All skips the slice. Same UX contract as
+ * Transfer → Get Many, which pages server-side via limit/offset. */
+const PAGINATE_SLICE = {
+	postReceive: [
+		{
+			type: 'limit' as const,
+			properties: {
+				maxResults:
+					'={{$parameter.returnAll === true ? 999999999 : ($parameter.limit || 50)}}',
+			},
+		},
+	],
+};
+
+const paginationParams = (resource: string): INodeProperties[] => [
+	{
+		displayName: 'Return All',
+		name: 'returnAll',
+		type: 'boolean',
+		default: false,
+		description: 'Whether to return all results or only up to a given limit',
+		displayOptions: {
+			show: { resource: [resource], operation: ['getAll'] },
+		},
+	},
+	{
+		displayName: 'Limit',
+		name: 'limit',
+		type: 'number',
+		description: 'Max number of results to return',
+		typeOptions: { minValue: 1 },
+		default: 50,
+		displayOptions: {
+			show: {
+				resource: [resource],
+				operation: ['getAll'],
+				returnAll: [false],
+			},
+		},
+	},
+];
+
 export class CloudBridge implements INodeType {
 	description: INodeTypeDescription = {
 		displayName: 'CloudBridge',
@@ -66,11 +110,14 @@ export class CloudBridge implements INodeType {
 						description: 'Connected storage accounts: ID, provider, quota',
 						routing: {
 							request: { method: 'GET', url: '/api/v1/connections' },
+							output: PAGINATE_SLICE,
 						},
 					},
 				],
 				default: 'getAll',
 			},
+
+			...paginationParams('cloud'),
 
 			// -------------------------------------------------- file ----
 			{
@@ -95,6 +142,7 @@ export class CloudBridge implements INodeType {
 									key: '={{$parameter.filters.key || undefined}}',
 								},
 							},
+							output: PAGINATE_SLICE,
 						},
 					},
 				],
@@ -135,6 +183,8 @@ export class CloudBridge implements INodeType {
 					},
 				],
 			},
+
+			...paginationParams('file'),
 
 			// ---------------------------------------------- transfer ----
 			{
@@ -372,6 +422,7 @@ export class CloudBridge implements INodeType {
 						action: 'Get many remote uploads',
 						routing: {
 							request: { method: 'GET', url: '/api/v1/remote' },
+							output: PAGINATE_SLICE,
 						},
 					},
 				],
@@ -443,6 +494,8 @@ export class CloudBridge implements INodeType {
 				],
 			},
 
+			...paginationParams('remoteUpload'),
+
 			// -------------------------------------------- share link ----
 			{
 				displayName: 'Operation',
@@ -469,6 +522,7 @@ export class CloudBridge implements INodeType {
 						action: 'Get many share links',
 						routing: {
 							request: { method: 'GET', url: '/api/v1/share-links' },
+							output: PAGINATE_SLICE,
 						},
 					},
 					{
@@ -597,6 +651,8 @@ export class CloudBridge implements INodeType {
 				},
 			},
 
+			...paginationParams('shareLink'),
+
 			// -------------------------------------------------- sync ----
 			{
 				displayName: 'Operation',
@@ -645,6 +701,7 @@ export class CloudBridge implements INodeType {
 						action: 'Get many syncs',
 						routing: {
 							request: { method: 'GET', url: '/api/v1/syncs' },
+							output: PAGINATE_SLICE,
 						},
 					},
 					{
@@ -839,6 +896,8 @@ export class CloudBridge implements INodeType {
 					},
 				],
 			},
+
+			...paginationParams('sync'),
 
 			// ------------------------------------------------- usage ----
 			{
