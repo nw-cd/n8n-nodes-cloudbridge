@@ -11,7 +11,7 @@ export class CloudBridgeApi implements ICredentialType {
 
 	displayName = 'CloudBridge API';
 
-	icon: Icon = 'file:cloudbridge.svg';
+	icon: Icon = { light: 'file:cloudbridge.svg', dark: 'file:cloudbridge.dark.svg' };
 
 	documentationUrl = 'https://cloud-bridge.ru/mcp';
 

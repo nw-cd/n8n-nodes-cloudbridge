@@ -57,7 +57,7 @@ export class CloudBridge implements INodeType {
 	description: INodeTypeDescription = {
 		displayName: 'CloudBridge',
 		name: 'cloudBridge',
-		icon: { light: 'file:cloudbridge.svg', dark: 'file:cloudbridge.svg' },
+		icon: { light: 'file:cloudbridge.svg', dark: 'file:cloudbridge.dark.svg' },
 		group: ['transform'],
 		version: 1,
 		usableAsTool: true,
